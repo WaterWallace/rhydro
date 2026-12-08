@@ -63,7 +63,8 @@
 #' @export
 dedupe <- function(df, colname, dupenum = 2, precision = 0.0001)
 {
-  df <- df %>% arrange(.data[[1]])
+  datecol <- names(df)[1]
+  df <- df %>% arrange(datecol)
   # doco: dupenum is allowed dupes
   stopifnot("colname not found in df" = colname %in% names(df) )
   stopifnot(log10(precision) %% 1 == 0)
