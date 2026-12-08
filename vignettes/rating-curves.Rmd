@@ -1,0 +1,4 @@
+---
+title: "Rating Curves and Hydraulic Interpolation"
+output: rmarkdown::html_vignette
+---

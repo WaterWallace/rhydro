@@ -1,0 +1,17 @@
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left:
+      - home
+      - reference
+      - articles
+      - news
+
+reference:
+
+  - title: Data Retrieval
+    contents:
+      - WMIP_Extract
+      - EIO_Extract

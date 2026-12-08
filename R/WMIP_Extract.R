@@ -14,7 +14,8 @@
 #' @param WMIPID Character string containing a WMIP site identifier.
 #'   For example, `"143001C"`.
 #'
-#' @param START POSIXct time, defaults to 30 days ago
+#' @param START Character string specifying the start date/time in WMIP
+#'   format (`YYYYMMDDHHMMSS` or `YYYYMMDD`).
 #'
 #' @param param Character string specifying the variable to retrieve.
 #'   Supported values are:
@@ -41,7 +42,9 @@
 #'     \item{`"ATQ"`}{Combined archive and telemetry discharge data.}
 #'   } 【1-ee8cee】
 #'
-#' @param END POSIXct defaults to system time.
+#' @param END Character string specifying the end date/time in WMIP
+#'   format (`YYYYMMDDHHMMSS` or `YYYYMMDD`).
+#'   Defaults to tomorrow's date.
 #'
 #' @param type Aggregation method applied to the retrieved data.
 #'   One of:
@@ -89,20 +92,20 @@
 #' # Hourly water level data
 #' level_data <- WMIP_Extract(
 #'   WMIPID = "143001C",
-#'   START = as.POSIXct("2025-01-01")
+#'   START = "20250101"
 #' )
 #'
 #' # Hourly discharge (m3/s)
 #' discharge_data <- WMIP_Extract(
 #'   WMIPID = "143001C",
-#'   START = as.POSIXct("2025-01-01"),
+#'   START = "20250101",
 #'   param = "discharge"
 #' )
 #'
 #' # Daily rainfall totals
 #' rainfall_data <- WMIP_Extract(
 #'   WMIPID = "143001C",
-#'   START = as.POSIXct("2025-01-01"),
+#'   START = "20250101",
 #'   param = "rainfall",
 #'   type = "tot",
 #'   interval = "day"
@@ -111,7 +114,7 @@
 #' # Daily mean water temperature
 #' temp_data <- WMIP_Extract(
 #'   WMIPID = "143001C",
-#'   START = as.POSIXct("2025-01-01"),
+#'   START = "20250101",
 #'   param = "temperature",
 #'   type = "mean",
 #'   interval = "day"
@@ -122,18 +125,10 @@
 #' Documentation, Version 2.1 (3 October 2025). 【1-ee8cee】
 #'
 #' @export
-WMIP_Extract <- function (WMIPID, START = NULL, param = "level", datasource = "AT",
-                          END = NULL,
-                          type = "mean", interval = "hour", report = "start", httpTimeout = 30) {
-
-
-  if(is.null(START))  START = Sys.time() - 30*60*60*24
-  if(is.null(END))  END = Sys.time()
-
-  stopifnot("START and END must be POSIXct" = inherits(START, "POSIXct") )
-
-  START <- format(START, "%Y%m%d%H%M%S")
-  END <- format(END, "%Y%m%d%H%M%S")
+WMIP_Extract <- function (WMIPID, START, param = "level", datasource = "AT",
+                          END = format(Sys.Date() + 1, "%Y%m%d"),
+                          type = "mean", interval = "hour", report = "start", httpTimeout = 30,
+                          maxretries = 4, retry = 0) {
 
   stopifnot("type must be max, min, mean, end, tot, cum, inst, point" =
               type %in% c( "max", "min", "mean", "end", "tot", "cum", "inst", "point" ) )
@@ -144,7 +139,8 @@ WMIP_Extract <- function (WMIPID, START = NULL, param = "level", datasource = "A
   stopifnot("report must be start or end" =
               report %in% c( "start", "end") )
 
-  param <- dplyr::case_when(
+  #storedparam <- param
+  paramstring <- dplyr::case_when(
     param == "level" ~ "varfrom=100.00&varto=100.00",
     param == "discharge" ~ "varfrom=100.00&varto=140.00",
     param == "preservedQ" ~ "varfrom=140.00&varto=140.00",
@@ -157,7 +153,7 @@ WMIP_Extract <- function (WMIPID, START = NULL, param = "level", datasource = "A
 
   WMIP_URL <- paste("https://water-monitoring.information.qld.gov.au/cgi/webservice.pl?function=get_ts_traces&site_list=",
                     WMIPID, "&datasource=", datasource, "&",
-                    param, "&start_time=", START, "&end_time=",
+                    paramstring, "&start_time=", START, "&end_time=",
                     END, "&data_type=",type,"&interval=",interval,
                     "&report_time=",report,"&multiplier=1", sep = "")
 
@@ -202,7 +198,6 @@ WMIP_Extract <- function (WMIPID, START = NULL, param = "level", datasource = "A
                                "value" = NA,
                                "quality" = NA,
     )
-    return(WMIPData)
   }
 
   jsonout <- jsonlite::fromJSON(jsondata$content %>% rawToChar)

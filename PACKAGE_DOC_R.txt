@@ -1,0 +1,6 @@
+#' Hydrographic Analysis and Hydraulic Utilities
+#'
+#' The rhydro package provides tools for hydrographic data processing.
+#' @docType package
+#' @name rhydro
+NULL

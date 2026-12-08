@@ -39,6 +39,10 @@
 
 GapList <- function(tsdata, minGap = 60 )
 {
+  #names(tsdata)[1] <- 'time_col'
+  #tsdata <- tsdata %>%
+  #  mutate(gap = difftime(lead(time_col, default = last(time_col)), time_col, units = "mins"))
+
   # add a column of gaps
   tsdata <- cbind(tsdata, gap = difftime(c(tsdata[-1,1],  tsdata[nrow(tsdata),1]), c(tsdata[,1]), units="mins"  ))
   # create a list of gaps

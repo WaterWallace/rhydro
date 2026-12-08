@@ -100,6 +100,7 @@ if(1==0)
   # orc 3.53 equals rougly 125 cumecs
   # orc modelled discharge equals 274 cumecs
 
+  plot(influxlevel$value_Level)
 
   library(ccInterp)
   library(rhydro)
@@ -114,6 +115,11 @@ if(1==0)
   abline(v = 3.529, col = "red", lwd = 2, lty = "dashed")
   abline(h = 125, col = "red", lwd = 2, lty = "dashed")
 
+  plot(influxlevel$value_Level, influxlevel$Q, log="xy")
+  abline(v = 4.1, col = "blue", lwd = 2, lty = "dashed")
+  abline(h = 274, col = "blue", lwd = 2, lty = "dashed")
+
+
   influxlevel_hrly <- influxlevel %>% dplyr::select(c(time, value_Level, QC_Level)) %>%
     changeInterval(Interval = "Hourly")
   names(influxlevel_hrly) <- c("time","value","QC")
@@ -126,6 +132,14 @@ if(1==0)
     Q_data_hrly <- spinterpConvert(Q_data$Date %>% as.numeric,
                                    Q_data$X136014A)
     plot(Q_data_hrly)
+
+    f.D <- approxfun(Q_data$Date %>% as.numeric, Q_data$X136014A, method = "constant")
+
+    plot(Q_data$Date %>% as.numeric, Q_data$X136014A, ylim = c(0, 1200), xlim = c(8080,8140) )
+
+    ts <- seq(Q_data$Date[1] %>% as.numeric(), Q_data$Date[length(Q_data$Date)] %>% as.numeric, by = (1 / 24))
+    lines(ts, f.D(ts), ylim = c(0, 450))
+    lines(Q_data_hrly$Date, Q_data_hrly$Data, col = "red")
 
     # arbitrarily chose log 2 to make it more like water level instead of discharge
     Q_data_hrly$logData <- log(Q_data_hrly$Data, 2)
@@ -147,12 +161,17 @@ ht_data <- na.omit(ht_data)
 ht_data <- ht_data[is.finite(ht_data$value),]
 ht_data <- arrange(ht_data, value)
 
+#ht_data %>% plot(value ~ (percentile), data = .)
+
 #ht_data %>% plot(value ~ time, data = ., log = "y")
 
 ht_data <- ht_data %>%
   mutate(index = row_number()) %>%
   mutate(percentile = index / nrow(.) * 100)# %>%
   #filter(value > 0)
+
+#ht_data %>% plot(value ~ (percentile), data = .)
+
 
 ht_data %>% plot(value ~ percentile, data = .)
 
@@ -169,7 +188,7 @@ htgrouped <- group_split(ht_data, rleid(ht_data$sign))
 ht_data <- htgrouped[-1]
 
 ht_data <- rbindlist(ht_data)
-ht_data %>% plot(value ~ percentile, data = .)
+ht_data %>% plot(value ~ (percentile), data = ., log="xy")
 
 # lookup function for percentile/value
 f.pc <- approxfun(ht_data$percentile, ht_data$value)
@@ -187,6 +206,8 @@ min(na.omit(dy))
 y1 <- min(logdy[is.finite(logdy)])
 x1 <- which(logdy == y1) %>% mean
 
+#exp(y1)
+
 # ht
 x2 <- 97
 f.pc(x2)
@@ -199,6 +220,8 @@ points(x1,y1, col="red")
 points(x2,y2, col="red")
 
 model <- lm(y ~ x, slope)
+#exp(slope$y)
+
 newpoints <- predict(model, data.frame(x=seq(1,100)))
 lines(seq(1,100), newpoints)
 
