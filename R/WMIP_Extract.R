@@ -14,8 +14,7 @@
 #' @param WMIPID Character string containing a WMIP site identifier.
 #'   For example, `"143001C"`.
 #'
-#' @param START Character string specifying the start date/time in WMIP
-#'   format (`YYYYMMDDHHMMSS` or `YYYYMMDD`).
+#' @param START POSIXct time, defaults to 30 days ago
 #'
 #' @param param Character string specifying the variable to retrieve.
 #'   Supported values are:
@@ -42,9 +41,7 @@
 #'     \item{`"ATQ"`}{Combined archive and telemetry discharge data.}
 #'   } 【1-ee8cee】
 #'
-#' @param END Character string specifying the end date/time in WMIP
-#'   format (`YYYYMMDDHHMMSS` or `YYYYMMDD`).
-#'   Defaults to tomorrow's date.
+#' @param END POSIXct defaults to system time.
 #'
 #' @param type Aggregation method applied to the retrieved data.
 #'   One of:
@@ -92,20 +89,20 @@
 #' # Hourly water level data
 #' level_data <- WMIP_Extract(
 #'   WMIPID = "143001C",
-#'   START = "20250101"
+#'   START = as.POSIXct("2025-01-01")
 #' )
 #'
 #' # Hourly discharge (m3/s)
 #' discharge_data <- WMIP_Extract(
 #'   WMIPID = "143001C",
-#'   START = "20250101",
+#'   START = as.POSIXct("2025-01-01"),
 #'   param = "discharge"
 #' )
 #'
 #' # Daily rainfall totals
 #' rainfall_data <- WMIP_Extract(
 #'   WMIPID = "143001C",
-#'   START = "20250101",
+#'   START = as.POSIXct("2025-01-01"),
 #'   param = "rainfall",
 #'   type = "tot",
 #'   interval = "day"
@@ -114,7 +111,7 @@
 #' # Daily mean water temperature
 #' temp_data <- WMIP_Extract(
 #'   WMIPID = "143001C",
-#'   START = "20250101",
+#'   START = as.POSIXct("2025-01-01"),
 #'   param = "temperature",
 #'   type = "mean",
 #'   interval = "day"
@@ -125,10 +122,18 @@
 #' Documentation, Version 2.1 (3 October 2025). 【1-ee8cee】
 #'
 #' @export
-WMIP_Extract <- function (WMIPID, START, param = "level", datasource = "AT",
-                          END = format(Sys.Date() + 1, "%Y%m%d"),
-                          type = "mean", interval = "hour", report = "start", httpTimeout = 30,
-                          maxretries = 4, retry = 0) {
+
+WMIP_Extract <- function (WMIPID, START = NULL, param = "level", datasource = "AT",
+                          END = NULL,
+                          type = "mean", interval = "hour", report = "start", httpTimeout = 30) {
+
+  if(is.null(START))  START = Sys.time() - 30*60*60*24
+  if(is.null(END))  END = Sys.time()
+
+  stopifnot("START and END must be POSIXct" = inherits(START, "POSIXct") )
+
+  START <- format(START, "%Y%m%d%H%M%S")
+  END <- format(END, "%Y%m%d%H%M%S")
 
   stopifnot("type must be max, min, mean, end, tot, cum, inst, point" =
               type %in% c( "max", "min", "mean", "end", "tot", "cum", "inst", "point" ) )
