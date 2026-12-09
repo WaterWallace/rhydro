@@ -6,24 +6,21 @@
 \usage{
 WMIP_Extract(
   WMIPID,
-  START,
+  START = NULL,
   param = "level",
   datasource = "AT",
-  END = format(Sys.Date() + 1, "\%Y\%m\%d"),
+  END = NULL,
   type = "mean",
   interval = "hour",
   report = "start",
-  httpTimeout = 30,
-  maxretries = 4,
-  retry = 0
+  httpTimeout = 30
 )
 }
 \arguments{
 \item{WMIPID}{Character string containing a WMIP site identifier.
 For example, \code{"143001C"}.}
 
-\item{START}{Character string specifying the start date/time in WMIP
-format (\code{YYYYMMDDHHMMSS} or \code{YYYYMMDD}).}
+\item{START}{POSIXct time, defaults to 30 days ago}
 
 \item{param}{Character string specifying the variable to retrieve.
 Supported values are:
@@ -50,9 +47,7 @@ Supported WMIP datasource types include:
 \item{\code{"ATQ"}}{Combined archive and telemetry discharge data.}
 } 【1-ee8cee】}
 
-\item{END}{Character string specifying the end date/time in WMIP
-format (\code{YYYYMMDDHHMMSS} or \code{YYYYMMDD}).
-Defaults to tomorrow's date.}
+\item{END}{POSIXct defaults to system time.}
 
 \item{type}{Aggregation method applied to the retrieved data.
 One of:
@@ -113,20 +108,20 @@ parameters. 【1-ee8cee】
 # Hourly water level data
 level_data <- WMIP_Extract(
   WMIPID = "143001C",
-  START = "20250101"
+  START = as.POSIXct("2025-01-01")
 )
 
 # Hourly discharge (m3/s)
 discharge_data <- WMIP_Extract(
   WMIPID = "143001C",
-  START = "20250101",
+  START = as.POSIXct("2025-01-01"),
   param = "discharge"
 )
 
 # Daily rainfall totals
 rainfall_data <- WMIP_Extract(
   WMIPID = "143001C",
-  START = "20250101",
+  START = as.POSIXct("2025-01-01"),
   param = "rainfall",
   type = "tot",
   interval = "day"
@@ -135,7 +130,7 @@ rainfall_data <- WMIP_Extract(
 # Daily mean water temperature
 temp_data <- WMIP_Extract(
   WMIPID = "143001C",
-  START = "20250101",
+  START = as.POSIXct("2025-01-01"),
   param = "temperature",
   type = "mean",
   interval = "day"
