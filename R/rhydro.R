@@ -1,18 +1,15 @@
-#' Tools for hydrographic data processing in R
+#' rhydro: Hydrological Data Processing
 #'
-#' Hydro tools
+#' Functions for processing and analysing hydrological data.
 #'
-#' Such as
-#'     And
-#'     Things
+#' @keywords internal
 #'
 #' @docType package
 #'
 #' @author Stephen Wallace \email{stephen.wallace@des.qld.gov.au}
 #'
 #' @name rhydro
-NULL
-
+#'
 #' @import pracma
 #' @import ggplot2
 #' @import viridisLite
@@ -29,4 +26,4 @@ NULL
 #' @import data.table
 #' @import repmod
 #' @import stats
-NULL
+"_PACKAGE"

@@ -4,15 +4,11 @@
 \name{rhydro}
 \alias{rhydro-package}
 \alias{rhydro}
-\title{Tools for hydrographic data processing in R}
+\title{rhydro: Hydrological Data Processing}
 \description{
-Hydro tools
-}
-\details{
-Such as
-And
-Things
+Functions for processing and analysing hydrological data.
 }
 \author{
 Stephen Wallace \email{stephen.wallace@des.qld.gov.au}
 }
+\keyword{internal}
