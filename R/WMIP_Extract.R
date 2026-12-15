@@ -132,8 +132,8 @@ WMIP_Extract <- function (WMIPID, START = NULL, param = "level", datasource = "A
 
   stopifnot("START and END must be POSIXct" = inherits(START, "POSIXct") )
 
-  START <- format(START, "%Y%m%d%H%M%S")
-  END <- format(END, "%Y%m%d%H%M%S")
+  START <- format(START, "%Y%m%d%H%M%S", tz = "Australia/Brisbane")
+  END <- format(END, "%Y%m%d%H%M%S", tz = "Australia/Brisbane")
 
   stopifnot("type must be max, min, mean, end, tot, cum, inst, point" =
               type %in% c( "max", "min", "mean", "end", "tot", "cum", "inst", "point" ) )
