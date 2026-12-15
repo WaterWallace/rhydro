@@ -13,14 +13,18 @@ WMIP_Extract(
   type = "mean",
   interval = "hour",
   report = "start",
-  httpTimeout = 30
+  httpTimeout = 30,
+  maxAttempts = 5,
+  retryDelay = 2,
+  backoffFactor = 2,
+  timeoutFactor = 1.5
 )
 }
 \arguments{
 \item{WMIPID}{Character string containing a WMIP site identifier.
 For example, \code{"143001C"}.}
 
-\item{START}{POSIXct time, defaults to 30 days ago}
+\item{START}{POSIXct time, defaults to 30 days ago.}
 
 \item{param}{Character string specifying the variable to retrieve.
 Supported values are:
@@ -35,7 +39,7 @@ Supported values are:
 \item{\code{"pH"}}{pH (2100.00).}
 \item{\code{"turbidity"}}{Turbidity (2030.00), NTU.}
 }
-Variable mappings are based on WMIP standard time-series variables. 【1-ee8cee】}
+Variable mappings are based on WMIP standard time-series variables.}
 
 \item{datasource}{Character string specifying the WMIP datasource.
 Default is \code{"AT"}.
@@ -45,9 +49,9 @@ Supported WMIP datasource types include:
 \item{\code{"TE"}}{Telemetry data.}
 \item{\code{"AT"}}{Combined archive and telemetry data.}
 \item{\code{"ATQ"}}{Combined archive and telemetry discharge data.}
-} 【1-ee8cee】}
+}}
 
-\item{END}{POSIXct defaults to system time.}
+\item{END}{POSIXct time, defaults to system time.}
 
 \item{type}{Aggregation method applied to the retrieved data.
 One of:
@@ -61,10 +65,26 @@ or \code{"second"}.}
 \item{report}{Determines whether timestamps for aggregated values
 represent the start or end of the reporting interval.
 Either \code{"start"} or \code{"end"}. WMIP reports aggregated values at
-the start of a period by default. 【1-ee8cee】}
+the start of a period by default.}
 
-\item{httpTimeout}{Numeric HTTP request timeout in seconds.
-Default is \code{30}.}
+\item{httpTimeout}{Numeric initial HTTP request timeout in seconds.
+The timeout increases after each failed attempt according to
+\code{timeoutFactor}. Default is \code{30}.}
+
+\item{maxAttempts}{Integer maximum number of HTTP request attempts,
+including the initial request. Default is \code{5}.}
+
+\item{retryDelay}{Numeric initial delay in seconds before retrying
+a failed request. Subsequent delays increase exponentially according
+to \code{backoffFactor}. Default is \code{2}.}
+
+\item{backoffFactor}{Numeric multiplier applied to the retry delay
+after each failed attempt. Default is \code{2}, doubling the delay
+between successive attempts.}
+
+\item{timeoutFactor}{Numeric multiplier applied to the HTTP timeout
+for each successive attempt. Default is \code{1.5}, increasing the
+timeout by 50 percent per attempt.}
 }
 \value{
 A tibble containing:
@@ -78,8 +98,9 @@ A tibble containing:
 \item{quality}{WMIP quality code.}
 }
 
-If the request fails or a non-200 HTTP response is received,
-a single-row tibble containing \code{"error"} in \code{var} is returned.
+If all retry attempts fail, a non-retryable HTTP error occurs,
+or the response cannot be parsed, a single-row tibble containing
+\code{"error"} in \code{var} is returned, with missing observation values.
 }
 \description{
 Retrieves time-series observations from the Queensland Water Monitoring
@@ -92,7 +113,11 @@ quality variables, including water level, discharge, rainfall,
 conductivity, temperature, pH, and turbidity. The WMIP API provides
 both archived and telemetry data, with optional aggregation over
 configurable reporting intervals. The function returns only values with
-quality codes less than 150; all other values are replaced with \code{NA}. 【1-ee8cee】
+quality codes less than 150; all other values are replaced with \code{NA}.
+
+The function includes automatic retries with exponential backoff and
+increasing HTTP timeouts to handle temporary network failures, server
+errors, and request timeouts.
 
 WMIP site identifiers correspond to monitoring stations published by the
 Queensland Government. For example, site \code{"143001C"} represents the
@@ -101,7 +126,41 @@ Rockhampton Gauge on the Fitzroy River.
 The function constructs a WMIP \code{get_ts_traces} request and parses the
 JSON response into a tidy tabular format. Aggregation behaviour depends
 on the selected combination of \code{type}, \code{interval}, and \code{report}
-parameters. 【1-ee8cee】
+parameters.
+
+\strong{Retry behaviour}
+
+HTTP requests are automatically retried when a connection error or
+timeout occurs, or when the server returns one of the following
+HTTP status codes:
+\code{429}, \code{500}, \code{502}, \code{503}, or \code{504}.
+
+Other non-successful HTTP status codes are not retried.
+
+The delay before each retry follows exponential backoff:
+
+\deqn{delay_n = retryDelay \times backoffFactor^{n-1}}
+
+where \eqn{n} is the number of the failed attempt.
+
+The HTTP timeout increases with each attempt:
+
+\deqn{timeout_n = httpTimeout \times timeoutFactor^{n-1}}
+
+where \eqn{n} is the attempt number, starting at 1.
+
+With default settings, the function makes up to five attempts,
+using HTTP timeouts of 30, 45, 67.5, 101.25, and 151.875 seconds.
+Delays between attempts are 2, 4, 8, and 16 seconds.
+
+A successful HTTP response immediately terminates the retry loop.
+If all attempts fail, the function returns an error tibble rather
+than stopping execution.
+
+Retry attempts and failures are reported through console messages.
+
+JSON parsing and data extraction errors are handled separately and
+do not trigger additional HTTP requests.
 }
 \examples{
 \donttest{
@@ -135,9 +194,20 @@ temp_data <- WMIP_Extract(
   type = "mean",
   interval = "day"
 )
+
+# Custom retry settings
+level_data <- WMIP_Extract(
+  WMIPID = "143001C",
+  httpTimeout = 20,
+  maxAttempts = 6,
+  retryDelay = 3,
+  backoffFactor = 2,
+  timeoutFactor = 1.5
+)
 }
+
 }
 \references{
 Queensland Government Water Monitoring Information Portal (WMIP) API
-Documentation, Version 2.1 (3 October 2025). 【1-ee8cee】
+Documentation, Version 2.1 (3 October 2025).
 }
