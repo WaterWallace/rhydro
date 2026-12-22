@@ -172,7 +172,7 @@ ceemdanFilter <- function(time, data, output=0, method="ceemdan", d1 = 16, d2 = 
   if(method=="ceemdan")
   {
     #imfs[,1]
-    imfs <- ceemdan(data) # input an hourly vector
+    imfs <- Rlibeemd::ceemdan(data) # input an hourly vector
   }else if(method=="emd")
   {
     imfs2 <- EMD::emd(data, as.numeric(time) )
@@ -192,13 +192,13 @@ ceemdanFilter <- function(time, data, output=0, method="ceemdan", d1 = 16, d2 = 
       names(ts)[1] <- "Time"
 
       # daily filtered
-      daily <- ts %>% ccInterpFilter(hours = 24)
+      daily <- ts %>% ccInterp::ccInterpFilter(hours = 24)
       ts$daily <- approx(daily$Date, daily$avg, ts[,1])$y
 
       # residual (raw minus daily) i.e. whole tide
       ts$tideonly <- ts[,2] - ts$daily
       # decompose whole tide to get just the daily tide
-      d1 <- ts[,c(1,4)] %>% ccInterpFilter(hours = 12)
+      d1 <- ts[,c(1,4)] %>% ccInterp::ccInterpFilter(hours = 12)
 
       # residual (raw minus daily)
       ts$d1 <- approx(d1$Date, d1$avg, ts[,1])$y
@@ -210,7 +210,7 @@ ceemdanFilter <- function(time, data, output=0, method="ceemdan", d1 = 16, d2 = 
       ts %>% dplyr::select(Time, d2, d1, daily)
 
     }
-    return( cciDecompose(data) )
+    return( cciDecompose(data.frame(time, data)) )
   }else{
     message("method must be chosen: ceemdan or emd (or cci)")
     return(0)

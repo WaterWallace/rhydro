@@ -2,12 +2,10 @@
 #'
 #' Functions for processing and analysing hydrological data.
 #'
-#' @keywords internal
-#'
-#' @docType package
-#'
 #' @author Stephen Wallace \email{stephen.wallace@des.qld.gov.au}
 #'
-#' @name rhydro
+#' @import dplyr
+#' @importFrom magrittr %>%
 #'
+#' @keywords internal
 "_PACKAGE"
