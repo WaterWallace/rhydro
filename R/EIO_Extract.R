@@ -93,6 +93,11 @@ EIO_Extract <- function (APIKEY, param, START, END = Sys.time() )
   URLData <- paste("https://api.eagle.io/api/v1/historic/?params=",
                    param, "&startTime=", START, "&endTime=", END, "&qualityExcluded=NONE",
                    sep = "")
+
+  message("Eagle.io request start: ", START)
+  message("Eagle.io request end: ", END)
+  #message("Eagle.io parameter: ", param)
+
   APIData <- httr::GET(URLData, httr::add_headers(`X-Api-Key` = APIKEY,
                                                   `Content-Type` = "application/json"))
   Node_content = jsonlite::fromJSON(rawToChar(APIData$content))
